@@ -15,8 +15,9 @@ export function useCreateComment() {
 export function useGetComments(taskId?: string | null) {
 
   return useQuery({
-    queryKey: ['comments', 'taskId'],
+    queryKey: ['comments', taskId],
     queryFn: () => commentsApi.getAll(taskId),
-    select: data => data.data
+    select: data => data.data,
+    enabled: !!taskId,
   });
 }

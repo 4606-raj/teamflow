@@ -4,11 +4,12 @@ import { tasksApi } from '../api/tasks.api';
 import type { UpdateTaskInput } from '../../../../../../packages/types/dist/tasks.schema';
 
 /** All tasks (used for parent/subtask choices). */
-export function useTasks() {
+export function useTasks(projectId: string) {
   return useQuery({
-    queryKey: ['tasks'],
-    queryFn: tasksApi.getAll,
+    queryKey: ['tasks', projectId],
+    queryFn: () => tasksApi.getAll(projectId),
     select: (res) => res.data,
+    enabled: !!projectId,
   });
 }
 

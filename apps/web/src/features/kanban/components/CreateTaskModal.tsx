@@ -64,7 +64,8 @@ export function CreateTaskModal({ open, onOpenChange, projectId: projectIdProp, 
   const createTask = useCreateTask();
   const updateTask = useUpdateTask(taskId ?? '');
   const isPending = createTask.isPending || updateTask.isPending;
-  const { data: tasks = [], isLoading: tasksLoading } = useTasks();
+  const { data: tasks = [], isLoading: tasksLoading } = useTasks(projectId ?? '');
+  
   const { options: userOptions, isLoading: usersLoading } = useProjectMembers(projectId);
   const statusOptions = useBoards(projectId)?.data?.map((board) => ({ value: board.id, label: board.name })) ?? [];
 
@@ -182,7 +183,6 @@ export function CreateTaskModal({ open, onOpenChange, projectId: projectIdProp, 
                 />
               </FormField>
 
-              {!isEdit && (
               <FormField label="Subtasks" htmlFor="task-subtasks">
                 <Controller
                   control={control}
@@ -197,7 +197,6 @@ export function CreateTaskModal({ open, onOpenChange, projectId: projectIdProp, 
                   )}
                 />
               </FormField>
-              )}
 
               <TaskActivityTabs taskId={taskId ?? null} />
             </div>

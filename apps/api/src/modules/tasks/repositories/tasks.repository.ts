@@ -11,6 +11,13 @@ export class TasksRepository {
 		return this.prisma.task.findMany({ select: taskListSelect });
 	}
 
+	async getAllByProject(projectId: string) {
+		return this.prisma.task.findMany({
+			where: { projectId },
+			select: taskListSelect,
+		});
+	}
+
 	findProjectId(taskId: string) {
 		return this.prisma.task.findUnique({
 			where: { id: taskId },
@@ -29,10 +36,11 @@ export class TasksRepository {
 		data: CreateTaskRequest,
 		creatorId: string,
 		placement: { boardId: string; position: number },
+		ticketNumber: string,
 	) {
 		return this.prisma.task.create({
 			data: {
-				ticketNumber: '0',
+				ticketNumber,
 				title: data.title,
 				description: data.description,
 				dueDate: data.dueDate ?? null,
@@ -65,6 +73,9 @@ export class TasksRepository {
 				userId: data.userId ?? null,
 				reporterId: data.reporterId,
 				parentId: data.parentId ?? null,
+				subtasks: data.subtasks?.length
+					? { connect: data.subtasks.map((id) => ({ id })) }
+					: undefined,
 			}
 		})
 	}

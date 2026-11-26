@@ -3,16 +3,19 @@ import { TasksRepository } from './repositories/tasks.repository';
 import { UpdateTaskRequest, type CreateTaskRequest, type MoveTaskRequest } from '@teamflow/types'
 import { BoardsService } from '../boards/boards.service';
 import { TaskMapper } from './mappers/task-response.mapper';
+import { ProjectRepository } from '../projects/repositories/projects.respository';
 
 @Injectable()
 export class TasksService {
 	constructor(
 		private readonly tasksRepo: TasksRepository,
 		private readonly boardsService: BoardsService,
+		private readonly projectsRepo: ProjectRepository,
 	) {}
 
-	async getAll() {
-		return TaskMapper.toListItems(await this.tasksRepo.getAll());
+	async getAll(projectId: string) {
+		const data = await this.tasksRepo.getAllByProject(projectId);
+		return TaskMapper.toListItems(data);
 	}
 
 	async getOne(taskId: string) {
@@ -32,7 +35,9 @@ export class TasksService {
 			data.boardId,
 		);
 
-		return this.tasksRepo.create(data, creatorId, placement);
+		const ticketNumber = await this.prepareTicketNumber(data.projectId);
+		
+		return this.tasksRepo.create(data, creatorId, placement, ticketNumber);
 	}
 
 	async update(data: UpdateTaskRequest, userId: string) {
@@ -62,5 +67,30 @@ export class TasksService {
 		}
 
 		return this.boardsService.moveTask(taskId, task.projectId, data, userId);
+	}
+	
+	prepareTicketNumber(projectId: string) {
+		return this.projectsRepo.getOneNameOnly(projectId).then((project) => {
+			if (!project) {
+				throw new NotFoundException('Project not found');
+			}
+
+			const prefix = project.name
+				.toUpperCase()
+				.split(/[^A-Z0-9]+/)
+				.filter(Boolean)
+				.map((word) => word[0])
+				.join('')
+				.slice(0, 3) + '-';
+
+			return this.tasksRepo.getAll().then((tasks) => {
+				const maxTicketNumber = tasks
+					.filter((task) => task.projectId === projectId && task.ticketNumber.startsWith(prefix))
+					.map((task) => parseInt(task.ticketNumber.slice(prefix.length), 10))
+					.reduce((max, current) => Math.max(max, current), 0);
+
+				return `${prefix}${maxTicketNumber + 1}`;
+			});
+		});
 	}
 }

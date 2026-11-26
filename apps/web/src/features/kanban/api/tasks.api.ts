@@ -9,8 +9,8 @@ import type {
 import type { AxiosResponse } from 'axios';
 
 export const tasksApi = {
-  getAll(): Promise<AxiosResponse<TaskListItem[]>> {
-    return api.get('/tasks');
+  getAll(projectId: string): Promise<AxiosResponse<TaskListItem[]>> {
+    return api.get(`/tasks/project/${projectId}`);
   },
 
   getOne(id: string): Promise<AxiosResponse<TaskDetail>> {

@@ -20,7 +20,6 @@ export const commentsApi = {
   },
 
   getAll(taskId?: string | null): Promise<AxiosResponse<Comment[]>> {
-    const params = taskId ? { taskId } : undefined;
-    return api.get('/comments', { params });
+    return api.get(`/comments${taskId ? `/${taskId}` : ''}`);
   },
 };

@@ -10,9 +10,9 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 export class TasksController {
 	constructor(private readonly tasksService: TasksService) {}
 
-	@Get('/')
-	async getAll() {
-		return this.tasksService.getAll();
+	@Get('project/:projectId')
+	async getAll(@Param('projectId') projectId: string) {
+		return this.tasksService.getAll(projectId);
 	}
 
 	@Get('/:id')

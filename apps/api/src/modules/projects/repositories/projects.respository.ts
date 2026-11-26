@@ -21,6 +21,13 @@ export class ProjectRepository {
 		});
 	}
 
+	async getOneNameOnly(projectId: string) {
+		return await this.prisma.project.findUnique({
+			where: { id: projectId },
+			select: { name: true },
+		});
+	}
+
 	async create(data: projectCreateInput) {
 		return this.prisma.project.create({
 				data: {

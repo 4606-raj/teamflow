@@ -10,7 +10,7 @@ import { ZodValidationPipe } from '../auth/zod-validation.pipe';
 export class CommentsController {
     constructor(private readonly commentsService: CommentsService) {}
 
-    @Get('/')
+    @Get('/:taskId')
     getAll(@Param('taskId') taskId: string) {
         return this.commentsService.getAll(taskId);
     }
