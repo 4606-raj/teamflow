@@ -84,6 +84,9 @@ export interface TaskListItem {
   subtaskCount: number;
 }
 
+// A direct child of a task, as listed in its detail.
+export type TaskChild = Pick<TaskListItem, 'id' | 'ticketNumber' | 'title' | 'dueDate' | 'assignee'>;
+
 export interface TaskDetail {
   id: string;
   ticketNumber: string;
@@ -98,5 +101,6 @@ export interface TaskDetail {
   reporter: TaskPerson | null;
   parentId: string | null;
   parent: { id: string; title: string } | null;
+  subtasks: TaskChild[];
   createdBy: string;
 }

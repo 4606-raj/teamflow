@@ -34,6 +34,13 @@ export class TaskMapper {
       reporter: task.reporter,
       parentId: task.parentId,
       parent: task.parent,
+      subtasks: task.subtasks.map((child) => ({
+        id: child.id,
+        ticketNumber: child.ticketNumber,
+        title: child.title,
+        dueDate: child.dueDate?.toISOString() ?? null,
+        assignee: child.assignee,
+      })),
       createdBy: task.createdBy,
     };
   }

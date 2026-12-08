@@ -64,7 +64,7 @@ function Sidebar({ user, onLogout, onClose }: { user: User; onLogout: () => void
                 </button>
             </div>
 
-            <nav aria-label="Main navigation" className="flex-1 space-y-1 p-3">
+            <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
                 <p className="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Workspace</p>
                 {navigation.map(({ label, href, icon: Icon }) => (
                     <NavLink
@@ -155,7 +155,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
     return (
         <div className="flex min-h-screen bg-muted/20">
-            <div className="hidden lg:block">
+            <div className="sticky top-0 hidden h-screen lg:block">
                 <Sidebar user={user} onLogout={logout} />
             </div>
             {isMenuOpen && (

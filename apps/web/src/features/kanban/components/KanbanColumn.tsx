@@ -1,10 +1,12 @@
 import { memo, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
+import { Plus } from 'lucide-react';
 import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 
+import { Button } from '@/shared/components/ui';
 import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/utils/cn';
 
@@ -16,6 +18,7 @@ import type { KanbanColumnData } from '../types/kanban.types';
 interface KanbanColumnProps {
   column: KanbanColumnData;
   onOpenTask?: (taskId: string) => void;
+  onAddTask?: (columnId: string) => void;
   onRename?: (columnId: string, name: string) => void;
   onDelete?: (columnId: string) => void;
 }
@@ -23,6 +26,7 @@ interface KanbanColumnProps {
 export const KanbanColumn = memo(function KanbanColumn({
   column,
   onOpenTask,
+  onAddTask,
   onRename,
   onDelete,
 }: KanbanColumnProps) {
@@ -68,6 +72,18 @@ export const KanbanColumn = memo(function KanbanColumn({
           >
             {isOver ? 'Drop task here' : 'No tasks'}
           </div>
+        )}
+
+        {onAddTask && (
+          <Button
+            variant="soft"
+            className="w-full"
+            aria-label={`Add task to ${column.name}`}
+            onClick={() => onAddTask(column.id)}
+          >
+            <Plus aria-hidden="true" />
+            Add task
+          </Button>
         )}
       </Card>
     </div>

@@ -31,7 +31,16 @@ export const taskDetailSelect = {
   assignee: { select: personSelect },
   reporter: { select: personSelect },
   parent: { select: { id: true, title: true } },
-  subtasks: {select: { id: true, title: true } },
+  subtasks: {
+    select: {
+      id: true,
+      ticketNumber: true,
+      title: true,
+      dueDate: true,
+      assignee: { select: personSelect },
+    },
+    orderBy: { createdAt: 'asc' },
+  },
   project: { select: { name: true } },
   boards: { select: { boardId: true } },
 } satisfies Prisma.TaskSelect;

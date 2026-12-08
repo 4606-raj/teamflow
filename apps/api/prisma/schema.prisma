@@ -166,7 +166,7 @@ model Technology {
 model Project {
   id          String        @id @default(cuid())
   name        String
-  description String?
+  description String? @db.Text
   status      ProjectStatus @default(ACTIVE)
   color       String        @default("#00a6f4")
 
@@ -220,7 +220,7 @@ model Task {
   id           String    @id @default(cuid())
   ticketNumber String
   title        String
-  description  String?
+  description  String? @db.Text
   dueDate      DateTime?
   timeLogged   Float     @default(0)
 

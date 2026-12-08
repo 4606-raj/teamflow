@@ -60,7 +60,7 @@ export function TaskActivityTabs({ taskId }: { taskId: string | null }) {
     <Tabs defaultValue="comments" className="gap-4">
       <TabsList variant="line" className="w-full justify-start border-b">
         <TabsTrigger value="comments" className="flex-none px-3">
-          Comments ({commentsData?.length})
+          Comments ({commentsData?.length ?? 0})
         </TabsTrigger>
         <TabsTrigger value="activity" className="flex-none px-3">
           Activity

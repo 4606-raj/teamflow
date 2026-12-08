@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { TasksRepository } from './repositories/tasks.repository';
 import { UpdateTaskRequest, type CreateTaskRequest, type MoveTaskRequest } from '@teamflow/types'
 import { BoardsService } from '../boards/boards.service';
@@ -40,22 +40,66 @@ export class TasksService {
 		return this.tasksRepo.create(data, creatorId, placement, ticketNumber);
 	}
 
-	async update(data: UpdateTaskRequest, userId: string) {
-		if (data.boardId) {
-			const task = await this.tasksRepo.findProjectId(data.id);
+	// `taskId` comes from the route; the id in the body is ignored.
+	async update(taskId: string, data: UpdateTaskRequest, userId: string) {
+		const task = await this.tasksRepo.findProjectId(taskId);
 
-			if (!task) {
-				throw new NotFoundException('Task not found');
-			}
-
-			// Only move when the board actually changes, otherwise a plain edit would reorder the task.
-			if (!task.boards.some((b) => b.boardId === data.boardId)) {
-				// Position past the end: moveTask clamps it to the last slot of the target board.
-				await this.move(data.id, { boardId: data.boardId, position: Number.MAX_SAFE_INTEGER }, userId);
-			}
+		if (!task) {
+			throw new NotFoundException('Task not found');
 		}
 
-		return this.tasksRepo.update(data);
+		await this.boardsService.assertMember(task.projectId, userId);
+		await this.assertValidHierarchy(taskId, task.projectId, data);
+
+		// Only move when the board actually changes, otherwise a plain edit would reorder the task.
+		if (data.boardId && !task.boards.some((b) => b.boardId === data.boardId)) {
+			// Position past the end: moveTask clamps it to the last slot of the target board.
+			await this.move(taskId, { boardId: data.boardId, position: Number.MAX_SAFE_INTEGER }, userId);
+		}
+
+		return this.tasksRepo.update(taskId, data);
+	}
+
+	// Parent and subtasks must belong to the task's project and must not form a loop.
+	private async assertValidHierarchy(taskId: string, projectId: string, data: UpdateTaskRequest) {
+		const subtasks = new Set(data.subtasks);
+		const linked = new Set(subtasks);
+
+		if (data.parentId) {
+			linked.add(data.parentId);
+		}
+
+		if (linked.has(taskId)) {
+			throw new BadRequestException('A task cannot be its own parent or subtask');
+		}
+
+		if (linked.size && (await this.tasksRepo.countInProject([...linked], projectId)) !== linked.size) {
+			throw new BadRequestException('Parent and subtasks must be tasks of the same project');
+		}
+
+		// Walk up from the new parent: neither this task nor a new subtask may be above it.
+		const seen = new Set<string>();
+		let current: string | null = data.parentId ?? null;
+
+		while (current && !seen.has(current)) {
+			if (subtasks.has(current)) {
+				throw new BadRequestException('A subtask cannot also be a parent of this task');
+			}
+
+			seen.add(current);
+			const next: string | null = (await this.tasksRepo.findParentId(current))?.parentId ?? null;
+
+			if (next === taskId) {
+				// A current child that this same update removes does not form a loop.
+				if (data.subtasks && !subtasks.has(current)) {
+					break;
+				}
+
+				throw new BadRequestException('A task cannot be moved under its own subtask');
+			}
+
+			current = next;
+		}
 	}
 
 	async move(taskId: string, data: MoveTaskRequest, userId: string) {

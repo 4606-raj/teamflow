@@ -179,7 +179,7 @@ export class BoardsService {
 	}
 
 	// Non-members get a 404 so project ids can't be probed.
-	private async assertMember(projectId: string, userId: string) {
+	async assertMember(projectId: string, userId: string) {
 		const membership = await this.boardsRepo.findMembership(projectId, userId);
 
 		if (!membership) {

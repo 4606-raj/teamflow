@@ -33,6 +33,7 @@ export function KanbanBoard({ projectId }: { projectId?: string }) {
   );
 
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [createInBoardId, setCreateInBoardId] = useState<string | null>(null);
 
   const { sensors, collisionDetection, announcements, activeTask, handlers } =
     useKanbanDnd({ board, setBoard, onMoveTask: moveTask });
@@ -66,6 +67,7 @@ export function KanbanBoard({ projectId }: { projectId?: string }) {
             key={column.id}
             column={column}
             onOpenTask={setOpenTaskId}
+            onAddTask={setCreateInBoardId}
             onRename={handleRename}
             onDelete={handleDelete}
           />
@@ -86,6 +88,18 @@ export function KanbanBoard({ projectId }: { projectId?: string }) {
             if (!open) setOpenTaskId(null);
           }}
           taskId={openTaskId}
+        />
+      )}
+
+      {/* Mounted only while open, so the form picks up the column's status each time. */}
+      {createInBoardId && (
+        <CreateTaskModal
+          open
+          onOpenChange={(open) => {
+            if (!open) setCreateInBoardId(null);
+          }}
+          projectId={projectId}
+          defaultBoardId={createInBoardId}
         />
       )}
     </DndContext>

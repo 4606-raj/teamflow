@@ -35,7 +35,11 @@ export class TasksController {
 	}
 
 	@Put('/:id')
-	async update(@CurrentUser() user, @Body(new ZodValidationPipe(taskUpdateSchema)) data: UpdateTaskRequest) {
-		return this.tasksService.update(data, user.userId);
+	async update(
+		@CurrentUser() user,
+		@Param('id') taskId: string,
+		@Body(new ZodValidationPipe(taskUpdateSchema)) data: UpdateTaskRequest,
+	) {
+		return this.tasksService.update(taskId, data, user.userId);
 	}
 }

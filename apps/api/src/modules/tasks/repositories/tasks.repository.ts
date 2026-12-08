@@ -25,6 +25,19 @@ export class TasksRepository {
 		});
 	}
 
+	findParentId(taskId: string) {
+		return this.prisma.task.findUnique({
+			where: { id: taskId },
+			select: { parentId: true },
+		});
+	}
+
+	countInProject(taskIds: string[], projectId: string) {
+		return this.prisma.task.count({
+			where: { id: { in: taskIds }, projectId },
+		});
+	}
+
 	async getOne(taskId: string) {
 		return this.prisma.task.findUnique({
 			where: { id: taskId },
@@ -60,10 +73,10 @@ export class TasksRepository {
 		})
 	}
 
-	async update(data: UpdateTaskRequest) {
+	async update(taskId: string, data: UpdateTaskRequest) {
 		return this.prisma.task.update({
 			where: {
-				id: data.id,
+				id: taskId,
 			},
 			data: {
 				title: data.title,
@@ -73,8 +86,9 @@ export class TasksRepository {
 				userId: data.userId ?? null,
 				reporterId: data.reporterId,
 				parentId: data.parentId ?? null,
-				subtasks: data.subtasks?.length
-					? { connect: data.subtasks.map((id) => ({ id })) }
+				// Omitted leaves the children alone; an array (even empty) replaces them.
+				subtasks: data.subtasks
+					? { set: data.subtasks.map((id) => ({ id })) }
 					: undefined,
 			}
 		})
