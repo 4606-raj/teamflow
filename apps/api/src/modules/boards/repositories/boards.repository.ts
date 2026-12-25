@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/common/prisma/prisma.service';
-import { DEFAULT_BOARD_NAMES } from '@teamflow/types';
+import { Prisma } from '@prisma/client';
+import { DEFAULT_BOARD_NAMES, type TaskActivityRef } from '@teamflow/types';
 import { taskListSelect } from '@/modules/tasks/types/tasks.types';
 
 @Injectable()
@@ -126,12 +127,24 @@ export class BoardsRepository {
 	/**
 	 * Puts the task at `position` of `boardId`, closing the gap it leaves behind.
 	 * Positions stay dense (0..n-1) on every board touched.
+	 *
+	 * `onBoardChanged` runs inside the same transaction, and only when the task
+	 * lands on a different board (a reorder within a board does not call it).
 	 */
-	moveTask(taskId: string, projectId: string, boardId: string, position: number) {
+	moveTask(
+		taskId: string,
+		projectId: string,
+		boardId: string,
+		position: number,
+		onBoardChanged?: (
+			tx: Prisma.TransactionClient,
+			change: { from: TaskActivityRef | null; to: TaskActivityRef },
+		) => Promise<void>,
+	) {
 		return this.prisma.$transaction(async (tx) => {
 			const projectBoards = await tx.board.findMany({
 				where: { projectId },
-				select: { id: true },
+				select: { id: true, name: true },
 			});
 
 			const placements = await tx.taskBoard.findMany({
@@ -188,6 +201,16 @@ export class BoardsRepository {
 						await tx.taskBoard.update({ where: { id: row.id }, data: { position: slot } });
 					}
 				}
+			}
+
+			if (!current && onBoardChanged) {
+				const nameOf = (id: string) => projectBoards.find((b) => b.id === id)?.name ?? '';
+				const fromId = stale[0]?.boardId;
+
+				await onBoardChanged(tx, {
+					from: fromId ? { id: fromId, name: nameOf(fromId) } : null,
+					to: { id: boardId, name: nameOf(boardId) },
+				});
 			}
 
 			return { id: taskId, boardId, position: index };

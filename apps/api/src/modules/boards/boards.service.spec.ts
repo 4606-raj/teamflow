@@ -139,6 +139,6 @@ describe('BoardsService', () => {
 		await expect(
 			service.moveTask('t1', 'p1', { boardId: 'b2', position: 1 }, 'u1'),
 		).resolves.toEqual({ id: 't1', boardId: 'b2', position: 1 });
-		expect(repo.moveTask).toHaveBeenCalledWith('t1', 'p1', 'b2', 1);
+		expect(repo.moveTask).toHaveBeenCalledWith('t1', 'p1', 'b2', 1, undefined);
 	});
 });

@@ -6,8 +6,9 @@ export function useCreateComment() {
 
   return useMutation({
     mutationFn: commentsApi.create,
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks', variables.taskId, 'activities'] });
     },
   });
 }
