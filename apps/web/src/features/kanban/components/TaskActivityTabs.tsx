@@ -1,13 +1,12 @@
 import { Button, FormField, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '@/shared/components/ui';
 import { formatDate } from '@/shared/utils/date';
 
-import { dummyActivity } from '../data/taskModal.dummy';
-
-import { CreateCommentSchema } from '@teamflow/types';
+import { CreateCommentSchema, describeTaskActivity } from '@teamflow/types';
 import type z from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useCreateComment, useGetComments } from '../hooks/useComments';
+import { useTaskActivities } from '../hooks/useTasks';
 
 function initials(name: string) {
   return name
@@ -37,6 +36,7 @@ type FormOutput = z.output<typeof formSchema>;
 export function TaskActivityTabs({ taskId }: { taskId: string | null }) {
 
   const { data: commentsData } = useGetComments(taskId ?? null);
+  const { data: activities, isLoading: activitiesLoading, isError: activitiesError } = useTaskActivities(taskId);
   
   const {
     register,
@@ -103,17 +103,30 @@ export function TaskActivityTabs({ taskId }: { taskId: string | null }) {
       </TabsContent>
 
       <TabsContent value="activity">
-        <ol className="space-y-4 border-l pl-5">
-          {dummyActivity.map((item) => (
-            <li key={item.id} className="relative">
-              <span aria-hidden="true" className="absolute top-1.5 -left-[25px] size-2 rounded-full bg-muted-foreground/60" />
-              <p className="text-sm">
-                <span className="font-medium">{item.actor}</span> {item.action}
-              </p>
-              <p className="text-xs text-muted-foreground">{item.createdAt}</p>
-            </li>
-          ))}
-        </ol>
+        {!taskId ? (
+          <p className="text-sm text-muted-foreground">Activity appears once the task is created.</p>
+        ) : activitiesLoading ? (
+          <p className="text-sm text-muted-foreground">Loading activity…</p>
+        ) : activitiesError ? (
+          <p className="text-sm text-destructive">Failed to load activity.</p>
+        ) : !activities?.length ? (
+          <p className="text-sm text-muted-foreground">No activity yet.</p>
+        ) : (
+          <ol className="space-y-4 border-l pl-5">
+            {activities.map((item) => (
+              <li key={item.id} className="relative">
+                <span aria-hidden="true" className="absolute top-1.5 -left-[25px] size-2 rounded-full bg-muted-foreground/60" />
+                <p className="text-sm">
+                  <span className="font-medium">
+                    {[item.actor.firstName, item.actor.lastName].filter(Boolean).join(' ') || 'Unknown user'}
+                  </span>{' '}
+                  {describeTaskActivity(item)}
+                </p>
+                <p className="text-xs text-muted-foreground">{formatDate(item.createdAt, true)}</p>
+              </li>
+            ))}
+          </ol>
+        )}
       </TabsContent>
     </Tabs>
   );

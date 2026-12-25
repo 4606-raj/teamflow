@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { TasksService } from './tasks.service';
+import { TaskActivityService } from '../task-activity/task-activity.service';
 import { type CreateTaskRequest, type MoveTaskRequest, taskCreateSchema, taskMoveSchema, taskUpdateSchema, type UpdateTaskRequest } from '@teamflow/types'
 import { ZodValidationPipe } from '../auth/zod-validation.pipe';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -8,7 +9,10 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 @UseGuards(JwtAuthGuard)
 @Controller('tasks')
 export class TasksController {
-	constructor(private readonly tasksService: TasksService) {}
+	constructor(
+		private readonly tasksService: TasksService,
+		private readonly activityService: TaskActivityService,
+	) {}
 
 	@Get('project/:projectId')
 	async getAll(@Param('projectId') projectId: string) {
@@ -18,6 +22,12 @@ export class TasksController {
 	@Get('/:id')
 	async getOne(@Param('id') taskId: string) {
 		return this.tasksService.getOne(taskId);
+	}
+
+	// Newest first; 404 for a missing task or a non-member.
+	@Get('/:id/activities')
+	getActivities(@CurrentUser() user, @Param('id') taskId: string) {
+		return this.activityService.list(taskId, user.userId);
 	}
 	
 	@Post('/')

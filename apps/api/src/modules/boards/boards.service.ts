@@ -4,10 +4,12 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import {
 	MAX_BOARDS_PER_PROJECT,
 	type CreateBoardRequest,
 	type MoveTaskRequest,
+	type TaskActivityRef,
 	type UpdateBoardRequest,
 } from '@teamflow/types';
 import { BoardsRepository } from './repositories/boards.repository';
@@ -82,6 +84,10 @@ export class BoardsService {
 		projectId: string,
 		data: MoveTaskRequest,
 		userId: string,
+		onBoardChanged?: (
+			tx: Prisma.TransactionClient,
+			change: { from: TaskActivityRef | null; to: TaskActivityRef },
+		) => Promise<void>,
 	) {
 		const membership = await this.assertMember(projectId, userId);
 
@@ -95,7 +101,7 @@ export class BoardsService {
 			throw new NotFoundException('Board not found');
 		}
 
-		return this.boardsRepo.moveTask(taskId, projectId, data.boardId, data.position);
+		return this.boardsRepo.moveTask(taskId, projectId, data.boardId, data.position, onBoardChanged);
 	}
 
 	/**

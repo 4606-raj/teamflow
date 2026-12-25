@@ -257,16 +257,18 @@ model TaskActivity {
   taskId String
   userId String
 
-  action   String
-  oldValue String?
-  newValue String?
+  // Stable code from TASK_ACTIVITY_ACTIONS in @teamflow/types, never a sentence.
+  action   String @db.VarChar(50)
+  // The facts the sentence is built from, shaped per action (TaskActivityEvent).
+  metadata Json?
 
   createdAt DateTime @default(now())
 
   task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([taskId])
+  // Timeline query: one task, newest first. Its prefix also serves the taskId foreign key.
+  @@index([taskId, createdAt])
   @@index([userId])
   @@index([createdAt])
   @@map("task_activities")

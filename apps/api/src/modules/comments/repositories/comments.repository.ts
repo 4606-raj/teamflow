@@ -1,5 +1,6 @@
 import { PrismaService } from "@/common/prisma/prisma.service";
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { type CreateCommentRequest, type UpdateCommentRequest } from '@teamflow/types';
 
 @Injectable()
@@ -26,13 +27,31 @@ export class CommentsRepository {
 		return this.prisma.comment.findUnique({ where: { id } });
 	}
 
-	async create(data: CreateCommentRequest, userId: string) {
-		return this.prisma.comment.create({
-			data: {
-				content: data.content,
-				taskId: data.taskId,
-				userId,
-			},
+	findTaskProjectId(taskId: string) {
+		return this.prisma.task.findUnique({
+			where: { id: taskId },
+			select: { projectId: true },
+		});
+	}
+
+	async create(
+		data: CreateCommentRequest,
+		userId: string,
+		// Runs in the same transaction, so a log row can't outlive a failed insert.
+		onCreated?: (tx: Prisma.TransactionClient, commentId: string) => Promise<void>,
+	) {
+		return this.prisma.$transaction(async (tx) => {
+			const comment = await tx.comment.create({
+				data: {
+					content: data.content,
+					taskId: data.taskId,
+					userId,
+				},
+			});
+
+			await onCreated?.(tx, comment.id);
+
+			return comment;
 		});
 	}
 

@@ -22,6 +22,19 @@ export function useTask(taskId: string | null) {
   });
 }
 
+/**
+ * Timeline of a task, newest first. Keyed under ['tasks', taskId] so the
+ * invalidations that create and update already do refresh it.
+ */
+export function useTaskActivities(taskId: string | null) {
+  return useQuery({
+    queryKey: ['tasks', taskId, 'activities'],
+    queryFn: () => tasksApi.getActivities(taskId as string),
+    select: (res) => res.data,
+    enabled: !!taskId,
+  });
+}
+
 export function useUpdateTask(taskId: string) {
   const queryClient = useQueryClient();
 

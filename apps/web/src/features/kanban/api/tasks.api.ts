@@ -2,6 +2,7 @@ import { api } from '@/shared/api/api';
 import type {
   CreateTaskInput,
   MoveTaskInput,
+  TaskActivityItem,
   TaskDetail,
   TaskListItem,
   UpdateTaskInput,
@@ -15,6 +16,10 @@ export const tasksApi = {
 
   getOne(id: string): Promise<AxiosResponse<TaskDetail>> {
     return api.get(`/tasks/${id}`);
+  },
+
+  getActivities(id: string): Promise<AxiosResponse<TaskActivityItem[]>> {
+    return api.get(`/tasks/${id}/activities`);
   },
 
   update(
